@@ -1,28 +1,24 @@
 ---
 services:
   db:
-    image: shaikmustafa/arshad:db
+    image: geyachiramdasu08/libapp:dbimage
     deploy:
       replicas: 1
     ports:
       - "3306:3306"
-    networks:
-      - mynetwork
 
   auth_service:
-    image: shaikmustafa/arshad:auth
+    image: geyachiramdasu08/libapp:authimage
     deploy:
       replicas: 1
     ports:
       - "5001:5001"
-    networks:
-      - mynetwork
     depends_on:
       - db
     
 
   book_service:
-    image: shaikmustafa/arshad:book
+    image: geyachiramdasu08/libapp:bookimage
     deploy:
       replicas: 1
     ports:
@@ -32,29 +28,22 @@ services:
     depends_on:
       - db
   borrow_service:
-    image: shaikmustafa/arshad:borrow
+    image: geyachiramdasu08/libapp:borrowimage
     deploy:
       replicas: 1
     ports:
       - "5003:5003"
-    networks:
-      - mynetwork
     depends_on:
       - db
 
   frontend:
-    image: shaikmustafa/arshad:frontend
+    image: geyachiramdasu08/libapp:appimage
     deploy:
       replicas: 1
     ports:
       - "5000:5000"
-    networks:
-      - mynetwork
     depends_on:
       - auth_service
       - book_service
       - borrow_service
 
-networks:
-  mynetwork:
-    driver: bridge
