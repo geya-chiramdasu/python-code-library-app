@@ -1,0 +1,75 @@
+pipeline {
+    agent {
+        label "node"
+    }
+    environment{
+        scannerHome= tool 'mysonar'
+    }
+    stages{
+        stage("code") {
+            steps{
+                git "https://github.com/geya-chiramdasu/python-code-library-app.git"
+            }
+        }
+        stage("CQA"){
+            steps{
+                withSonarQubeEnv('mysonar') {
+                    sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=Myproject"
+                }
+            }
+        }
+        stage("Build image"){
+            steps{
+                sh '''
+                    docker build -t dbimage database/
+                    docker build -t authimage auth/
+                    docker build -t bookimage book/
+                    docker build -t borrowimage borrow/
+                    docker build -t appimage .
+                '''
+            }
+        }
+        stage("Scan"){
+            steps{
+                sh '''
+                    trivy image dbimage
+                    trivy image authimage
+                    trivy image bookimage
+                    trivy image borrowimage
+                    trivy image appimage
+                '''
+            }
+        }
+        stage("Tag"){
+            steps{
+                sh '''
+                    docker tag dbimage geyachiramdasu08/libapp:dbimage
+                    docker tag authimage geyachiramdasu08/libapp:authimage
+                    docker tag bookimage geyachiramdasu08/libapp:bookimage
+                    docker tag borrowimage geyachiramdasu08/libapp:borrowimage
+                    docker tag appimage geyachiramdasu08/libapp:appimage
+                '''
+            }
+        }
+        stage("Push"){
+            steps{
+                withDockerRegistry(credentialsId: 'hub-token') {
+                    script{
+                            sh '''
+                                docker push geyachiramdasu08/libapp:dbimage
+                                docker push geyachiramdasu08/libapp:authimage
+                                docker push geyachiramdasu08/libapp:bookimage
+                                docker push geyachiramdasu08/libapp:borrowimage
+                                docker push geyachiramdasu08/libapp:appimage
+                            '''
+                        }
+                }
+            }
+        }   
+        stage("Deploy"){
+            steps{
+                sh 'docker stack deploy app --compose-file=compose.yml'
+            }
+        }
+    }
+}
