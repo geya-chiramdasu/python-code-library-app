@@ -27,6 +27,8 @@ services:
       - mynetwork
     depends_on:
       - db
+
+      
   borrow_service:
     image: geyachiramdasu08/libapp:borrowimage
     deploy:
